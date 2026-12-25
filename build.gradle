@@ -32,6 +32,14 @@ subprojects {
 		}
 	}
 
+	repositories {
+		maven {
+			name = 'TerraformersMC'
+			url = 'https://maven.terraformersmc.com/releases/'
+			content { includeGroup 'com.terraformersmc' }
+		}
+	}
+
 	dependencies {
 		minecraft "com.mojang:minecraft:$minecraft_version"
 		if (remapped) {
@@ -40,6 +48,12 @@ subprojects {
 		add(remapped ? 'modImplementation' : 'implementation', "net.fabricmc:fabric-loader:$loader_version")
 		add(remapped ? 'modImplementation' : 'implementation', "net.fabricmc.fabric-api:fabric-api:$fabric_api_version")
 		productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:$fabric_api_version"
+		// Mod Menu is optional. Add -PwithoutModMenu to run the game test without it.
+		def modMenu = "com.terraformersmc:modmenu:$modmenu_version"
+		add(remapped ? 'modCompileOnly' : 'compileOnly', modMenu) { transitive = false }
+		if (!project.hasProperty('withoutModMenu')) {
+			productionRuntimeMods(modMenu) { transitive = false }
+		}
 		compileOnly 'org.jspecify:jspecify:1.0.0'
 		gametestCompileOnly 'org.jspecify:jspecify:1.0.0'
 

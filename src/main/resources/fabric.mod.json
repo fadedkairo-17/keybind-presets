@@ -4,9 +4,17 @@
 	"version": "${version}",
 	"name": "Keybind Presets",
 	"description": "Save your keybinds as presets and switch between them with a click.",
+	"authors": ["fadedkairo_17"],
+	"contact": {
+		"homepage": "https://modrinth.com/project/keybindpresets-fadedkairo_17",
+		"sources": "https://github.com/fadedkairo-17/keybind-presets",
+		"issues": "https://github.com/fadedkairo-17/keybind-presets/issues"
+	},
+	"icon": "assets/keybindpresets/icon.png",
 	"environment": "client",
 	"entrypoints": {
-		"client": ["keybindpresets.KeybindPresets"]
+		"client": ["keybindpresets.KeybindPresets"],
+		"modmenu": ["keybindpresets.ModMenuSupport"]
 	},
 	"mixins": [
 		{ "config": "keybindpresets.client.mixins.json", "environment": "client" }

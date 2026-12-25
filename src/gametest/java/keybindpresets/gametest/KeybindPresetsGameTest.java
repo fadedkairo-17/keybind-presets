@@ -1,6 +1,8 @@
 package keybindpresets.gametest;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.terraformersmc.modmenu.api.ModMenuApi;
+import com.terraformersmc.modmenu.gui.ModsScreen;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -13,11 +15,13 @@ import keybindpresets.screen.SwitchPresetScreen;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
 import org.jspecify.annotations.Nullable;
 
@@ -29,6 +33,10 @@ public final class KeybindPresetsGameTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		if (FabricLoader.getInstance().isModLoaded("modmenu")) {
+			playThroughModMenu(context);
+		}
+
 		context.clickScreenButton("menu.options");
 		context.clickScreenButton("options.controls");
 		click(context, "Key Binds...");
@@ -163,6 +171,28 @@ public final class KeybindPresetsGameTest implements FabricClientGameTest {
 		}
 	}
 
+	private static void playThroughModMenu(ClientGameTestContext context) {
+		context.setScreen(() -> ModMenuApi.createModsScreen(null));
+		context.getInput().typeChars("Keybind Presets");
+		context.waitTicks(2);
+		clickAt(context, 60, 85);
+		context.takeScreenshot("0-mod-menu");
+
+		// The config button has no label in older versions, but it's always in the same corner.
+		clickAt(context, context.computeOnClient(mc -> mc.getWindow().getGuiScaledWidth()) - 14, 58);
+		context.waitForScreen(KeyBindsScreen.class);
+		checkButton(context, "Preset: Original");
+		click(context, "Done");
+		context.waitForScreen(ModsScreen.class);
+
+		click(context, "Website");
+		context.waitForScreen(ConfirmLinkScreen.class);
+		context.takeScreenshot("0-mod-menu-website");
+		String shown = context.computeOnClient(mc -> Game.screen().getNarrationMessage().getString());
+		check("website goes to Modrinth", true, shown.contains("https://modrinth.com/project/keybindpresets-fadedkairo_17"));
+		context.setScreen(() -> null);
+	}
+
 	private static void checkJumpKeyWorks(ClientGameTestContext context, int works, int doesNot) {
 		context.getInput().holdKey(doesNot);
 		context.waitTick();
@@ -215,8 +245,12 @@ public final class KeybindPresetsGameTest implements FabricClientGameTest {
 	}
 
 	private static void click(ClientGameTestContext context, AbstractWidget button) {
+		clickAt(context, button.getX() + button.getWidth() / 2.0, button.getY() + button.getHeight() / 2.0);
+	}
+
+	private static void clickAt(ClientGameTestContext context, double x, double y) {
 		double scale = context.computeOnClient(mc -> (double) mc.getWindow().getGuiScale());
-		context.getInput().setCursorPos((button.getX() + button.getWidth() / 2.0) * scale, (button.getY() + button.getHeight() / 2.0) * scale);
+		context.getInput().setCursorPos(x * scale, y * scale);
 		context.waitTick();
 		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(2);

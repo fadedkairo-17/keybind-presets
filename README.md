@@ -25,6 +25,8 @@ Go to Options > Controls > Key Binds. The bar at the top has:
 
 While playing, press `K` to open the preset list. You can rebind it like any other key.
 
+If you have [Mod Menu](https://modrinth.com/mod/modmenu), the config button on Keybind Presets opens the same screen. Mod Menu is optional.
+
 Good to know:
 
 - The first time you run the mod, it saves your keys as "Original".
@@ -39,6 +41,6 @@ Gradle has to run on Java 25, so point `JAVA_HOME` at a JDK 25 first.
 
 - `gradlew build` makes a jar for every version, in `versions/<version>/build/libs`.
 - `gradlew test` checks the preset logic.
-- `gradlew :26.4:clientGameTest` plays through the mod in the real game with the finished jar. Swap in any other version.
+- `gradlew :26.4:clientGameTest` plays through the mod in the real game with the finished jar. Swap in any other version. It runs with Mod Menu installed; add `-PwithoutModMenu` to leave it out.
 
 Almost all of the code is in `src` and shared by every version. The few parts of the game that differ between versions are behind the small classes in `adapters`, and `versions/<version>/gradle.properties` says which adapters a version uses.
