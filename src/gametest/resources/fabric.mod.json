@@ -1,0 +1,10 @@
+{
+	"schemaVersion": 1,
+	"id": "keybindpresets-gametest",
+	"version": "1.0.0",
+	"name": "Keybind Presets game test",
+	"environment": "client",
+	"entrypoints": {
+		"fabric-client-gametest": ["keybindpresets.gametest.KeybindPresetsGameTest"]
+	}
+}

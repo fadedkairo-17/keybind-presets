@@ -1,0 +1,97 @@
+plugins {
+	// Minecraft 26.1 and later ship with readable names, so only older versions need the remapping plugin.
+	id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}" apply false
+}
+
+subprojects {
+	def remapped = minecraft_version.startsWith('1.')
+	def javaVersion = java_version as int
+	def shared = rootProject.layout.projectDirectory
+
+	apply plugin: remapped ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'
+
+	base {
+		archivesName = 'keybind-presets'
+	}
+	version = "${rootProject.version}+mc${minecraft_version}"
+
+	sourceSets {
+		main {
+			java.srcDirs = [shared.dir('src/main/java'), shared.dir("adapters/gui-$gui_adapter"), shared.dir("adapters/game-$game_adapter")]
+			resources.srcDirs = [shared.dir('src/main/resources')]
+		}
+		gametest {
+			java.srcDirs = [shared.dir('src/gametest/java')]
+			resources.srcDirs = [shared.dir('src/gametest/resources')]
+			compileClasspath += main.output + main.compileClasspath
+		}
+		test {
+			// The preset logic doesn't touch Minecraft, so testing it on one version is enough.
+			java.srcDirs = minecraft_version == '1.21.11' ? [shared.dir('src/test/java')] : []
+		}
+	}
+
+	dependencies {
+		minecraft "com.mojang:minecraft:$minecraft_version"
+		if (remapped) {
+			mappings loom.officialMojangMappings()
+		}
+		add(remapped ? 'modImplementation' : 'implementation', "net.fabricmc:fabric-loader:$loader_version")
+		add(remapped ? 'modImplementation' : 'implementation', "net.fabricmc.fabric-api:fabric-api:$fabric_api_version")
+		productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:$fabric_api_version"
+		compileOnly 'org.jspecify:jspecify:1.0.0'
+		gametestCompileOnly 'org.jspecify:jspecify:1.0.0'
+
+		testImplementation platform('org.junit:junit-bom:5.13.4')
+		testImplementation 'org.junit.jupiter:junit-jupiter'
+		testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+	}
+
+	processResources {
+		def values = [version: project.version, minecraft: minecraft_range, loader: loader_version, java: java_version]
+		inputs.properties values
+		filesMatching(['fabric.mod.json', '*.mixins.json']) {
+			expand values
+		}
+	}
+
+	tasks.withType(JavaCompile).configureEach {
+		options.release = javaVersion
+		options.encoding = 'UTF-8'
+	}
+
+	tasks.withType(Test).configureEach {
+		useJUnitPlatform()
+		failOnNoDiscoveredTests = false
+	}
+
+	// ./gradlew :26.4:clientGameTest plays through the mod in the real game, using the finished jar.
+	def gametestJar = tasks.register('gametestJar', Jar) {
+		from sourceSets.gametest.output
+		archiveClassifier = 'gametest-dev'
+		destinationDirectory = layout.buildDirectory.dir('devlibs')
+	}
+	def gametestMod = !remapped ? gametestJar : tasks.register('remapGametestJar', net.fabricmc.loom.task.RemapJarTask) {
+		inputFile = gametestJar.flatMap { it.archiveFile }
+		classpath.from sourceSets.gametest.compileClasspath
+		archiveClassifier = 'gametest'
+		destinationDirectory = layout.buildDirectory.dir('devlibs')
+		addNestedDependencies = false
+	}
+	def cleanGameTest = tasks.register('cleanGameTest', Delete) {
+		delete layout.projectDirectory.dir('testrun')
+	}
+	tasks.register('clientGameTest', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+		dependsOn cleanGameTest
+		// Every version downloads game assets into the same shared folder.
+		mustRunAfter rootProject.subprojects.collect { "${it.path}:downloadAssets" }
+		mods.from(gametestMod)
+		// Kept short because Windows can't load the game's libraries from paths over 260 characters.
+		runDir = layout.projectDirectory.dir('testrun')
+		jvmArgs.addAll '-Dfabric.client.gametest', '-Xmx1500m'
+		javaLauncher = javaToolchains.launcherFor {
+			languageVersion = JavaLanguageVersion.of(javaVersion)
+		}
+	}
+}

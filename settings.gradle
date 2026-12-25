@@ -1,0 +1,18 @@
+pluginManagement {
+	repositories {
+		maven {
+			name = 'Fabric'
+			url = 'https://maven.fabricmc.net/'
+		}
+		mavenCentral()
+		gradlePluginPortal()
+	}
+}
+
+rootProject.name = 'keybind-presets'
+
+// One subproject per Minecraft version. They all build the shared code in src/.
+['1.21.4', '1.21.11', '26.1.2', '26.2', '26.3', '26.4'].each {
+	include it
+	project(":$it").projectDir = file("versions/$it")
+}
